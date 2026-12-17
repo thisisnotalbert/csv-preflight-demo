@@ -57,6 +57,16 @@ function validateCsv(text, limits) {
 if (typeof module !== "undefined") module.exports = validateCsv;
 if (typeof document !== "undefined") {
   const field = id => document.getElementById(id);
+  function showResults(csv, limits) {
+    const issues = validateCsv(csv, limits);
+    field("csv-result").textContent = issues.length
+      ? issues.slice(0, 100).join("\n") + (issues.length > 100 ? `\n… ${issues.length - 100} more` : "")
+      : "No issues found for these checks.";
+  }
+  field("try-sample").addEventListener("click", () => {
+    field("csv-limits").value = JSON.stringify({sku: 12, name: 30, note: 40});
+    showResults("sku,name,note\nA-1,Widget,Short note\nB-2,Gadget,A very long marketing note that exceeds the note limit\nC-3,Broken row", JSON.parse(field("csv-limits").value));
+  });
   field("check-csv").addEventListener("click", async () => {
     const button = field("check-csv");
     button.disabled = true;
@@ -65,10 +75,7 @@ if (typeof document !== "undefined") {
       if (!file) throw Error("Choose a UTF-8 CSV file.");
       if (file.size > 2 * 1024 * 1024) throw Error("This demo supports files up to 2 MiB.");
       const csv = new TextDecoder("utf-8", {fatal: true}).decode(await file.arrayBuffer());
-      const issues = validateCsv(csv, JSON.parse(field("csv-limits").value));
-      field("csv-result").textContent = issues.length
-        ? issues.slice(0, 100).join("\n") + (issues.length > 100 ? `\n… ${issues.length - 100} more` : "")
-        : "No issues found for these checks.";
+      showResults(csv, JSON.parse(field("csv-limits").value));
     } catch (error) {
       field("csv-result").textContent = "Could not check file: " + error.message;
     } finally {
